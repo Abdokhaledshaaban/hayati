@@ -9,7 +9,7 @@
 --high:hsl(2 88% 68%);--medium:hsl(36 92% 60%);--low:hsl(150 55% 56%);--sh:0 1px 2px #0006;color-scheme:dark}
 *{box-sizing:border-box}
 html{font-size:calc(var(--fs)*1px);scroll-padding-top:76px}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 'IBM Plex Sans Arabic',Cairo,'Noto Sans Arabic',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 var(--ff,'Tajawal'),Cairo,'Noto Sans Arabic',Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -150,3 +150,18 @@ main{padding:16px 14px 110px}.top{backdrop-filter:none;background:var(--bg);padd
 .exe input{width:100%;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surf)}
 .gx3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 @media(max-width:760px){.gf{grid-template-columns:repeat(3,1fr)}.gf .n,.gf .b{grid-column:1/-1}.exl{grid-template-columns:1fr}}
+
+/* المذاكرة */
+.sf{grid-template-columns:2fr 1fr 1fr auto}
+.f textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--surf);resize:vertical}
+.tp{display:grid;grid-template-columns:24px 1fr auto auto;gap:12px;align-items:center;padding:10px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--surf)}
+.tp.done span{text-decoration:line-through;opacity:.5}
+.st .pill.on{background:var(--study);border-color:var(--study)}
+.card label input[type=date]{border:1px solid var(--line);border-radius:9px;padding:2px 8px;background:var(--surf)}
+@media(max-width:760px){.sf{grid-template-columns:1fr 1fr}.sf input:first-child,.sf .btn{grid-column:1/-1}}
+
+.wk{display:flex;gap:8px;align-items:flex-end;height:110px;margin-top:10px}
+.wk div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.wk i{display:block;width:100%;min-height:3px;border-radius:6px;background:var(--study)}
+.wk small{font-size:.68rem;color:var(--mut)}
+button,input,select,textarea{font-family:inherit}
