@@ -218,36 +218,34 @@ let SSel=null;
 const dl=x=>x?Math.round((Date.parse(x)-Date.parse(today()))/864e5):null;
 const curS=()=>S.sub.find(x=>x.id==SSel)||S.sub[0];
 const prog=x=>x.top.length?Math.round(x.top.filter(t=>t.d).length/x.top.length*100):0;
-const tot=x=>Object.values(x.min).reduce((a,b)=>a+b,0);
 const dlc=d=>d==null?'':d<0?'الامتحان عدّى':d==0?'الامتحان النهارده!':'باقي '+d+' يوم';
-function stCard(){const u=S.sub.filter(x=>x.ex&&dl(x.ex)>=0).sort((a,b)=>dl(a.ex)-dl(b.ex)),n=u[0],m=S.sub.reduce((a,x)=>a+(x.min[today()]||0),0);
- return`<div class="card"><div class="mut sm">أقرب امتحان</div>${n?`<div class="big"${dl(n.ex)<=7?' style="color:var(--high)"':''}>${dl(n.ex)} <small>يوم</small></div><div class="sm mut">${esc(n.n)} • تقدّم ${prog(n)}%</div>`:'<div class="sm mut" style="margin:8px 0">ضيف مادة بتاريخ امتحان من تبويب المذاكرة.</div>'}<div class="sm mut" style="margin-top:6px">مذاكرة النهارده: ${fm(m)} من ${fm(S.goal||120)}</div><div class="bar"><u style="width:${Math.min(100,Math.round(m/(S.goal||120)*100))}%"></u></div></div>`}
-function stStats(){if(!S.sub.length)return'';const days=[...Array(7)].map((_,i)=>{const d=new Date(Date.parse(today())-(6-i)*864e5),k=d.toISOString().slice(0,10);return{k,l:d.toLocaleDateString('ar-EG',{weekday:'short',timeZone:'UTC'}),m:S.sub.reduce((a,x)=>a+(x.min[k]||0),0)}}),mx=Math.max(60,...days.map(d=>d.m)),
- rv=S.sub.flatMap(x=>x.top.filter(t=>t.d&&t.r<3).map(t=>({t:t.t,s:x.n,r:t.r,e:x.ex?dl(x.ex):999}))).sort((a,b)=>a.r-b.r||a.e-b.e).slice(0,5);
- return`<div class="two" style="margin-bottom:14px"><div class="card"><div class="mut sm">آخر 7 أيام • إجمالي ${fm(days.reduce((a,d)=>a+d.m,0))}</div><div class="wk">${days.map(d=>`<div><i style="height:${Math.round(d.m/mx*100)}%" title="${fm(d.m)}"></i><small>${d.l}</small></div>`).join('')}</div></div><div class="card"><div class="mut sm">للمراجعة دلوقتي 🔁</div>${rv.length?rv.map(x=>`<div class="sm" style="margin:6px 0">• ${esc(x.t)} <span class="mut">(${esc(x.s)} • ${x.r}/3)</span></div>`).join(''):'<div class="sm mut" style="margin-top:8px">خلّص دروس وهتظهر هنا للمراجعة.</div>'}</div></div>`}
+const dueLabel=d=>{const n=dl(d);return !d?'من غير موعد':n<0?'متأخرة':n===0?'مطلوبة النهارده':n===1?'بكرة':'بعد '+n+' يوم'};
+function stCard(){const u=S.sub.filter(x=>x.ex&&dl(x.ex)>=0).sort((a,b)=>dl(a.ex)-dl(b.ex)),n=u[0],pending=S.sub.reduce((a,x)=>a+x.top.filter(t=>!t.d).length,0);
+ return`<div class="card"><div class="mut sm">أقرب امتحان</div>${n?`<div class="big"${dl(n.ex)<=7?' style="color:var(--high)"':''}>${dl(n.ex)} <small>يوم</small></div><div class="sm mut">${esc(n.n)} • تقدّم ${prog(n)}%</div>`:'<div class="sm mut" style="margin:8px 0">ضيف مادة وحدد تاريخ امتحانها من قسم المذاكرة.</div>'}<div class="sm mut" style="margin-top:6px">الموضوعات المتبقية: ${pending}</div></div>`}
+function stStats(){if(!S.sub.length)return'';const upcoming=S.sub.flatMap(x=>x.top.filter(t=>!t.d&&t.due).map(t=>({t,s:x.n,d:t.due}))).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,8);
+ return`<div class="card" style="margin-bottom:14px"><div class="mut sm">خطة المراجعة والموضوعات القادمة</div>${upcoming.length?upcoming.map(x=>`<div class="sm" style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin:9px 0"><span>📚 ${esc(x.s)} — ${esc(x.t)}</span><span class="chip">${fd(x.d)} • ${dueLabel(x.d)}</span></div>`).join(''):'<div class="sm mut" style="margin-top:8px">حدد موعدًا لكل درس أو موضوع، وسيظهر هنا ترتيب المراجعة القادمة.</div>'}</div>`}
 function studyPage(){const s=curS();
  let h=`<div class="hero"><h1>المذاكرة والبرمجة 📚</h1></div>${stStats()}<div class="f sf"><input id="sn" placeholder="اسم المادة أو المشروع" aria-label="الاسم"><select id="sk" aria-label="النوع"><option value="study">مذاكرة</option><option value="code">برمجة</option></select><input id="sd" type="date" aria-label="تاريخ الامتحان (اختياري)" title="تاريخ الامتحان (اختياري)"><button class="btn p" data-s="adds">＋ إضافة</button></div>`;
- if(!s)return h+'<div class="lock">لسه مفيش مواد. ضيف مادة (وتاريخ امتحانها لو في)، وبعدها ضيف الدروس أو الأبواب وتابع مراجعاتك.</div>';
- const d=dl(s.ex),dn=s.top.filter(t=>t.d).length,rv=s.top.reduce((a,t)=>a+t.r,0);
+ if(!s)return h+'<div class="lock">لسه مفيش مواد. ضيف مادة وحدد تاريخ امتحانها، وبعدها أضف الدروس والموضوعات وحدد موعد مذاكرة كل واحد.</div>';
+ const d=dl(s.ex),dn=s.top.filter(t=>t.d).length;
  h+=`<div class="days st">${S.sub.map(x=>`<button class="pill${x.id==s.id?' on':''}" data-s="sel" data-id="${x.id}">${x.k=='code'?'💻':'📖'} ${esc(x.n)}${x.ex&&dl(x.ex)>=0?` <small>${dl(x.ex)}ي</small>`:''}</button>`).join('')}</div>
  <div class="card" style="margin-bottom:14px"><div class="hero" style="margin:0 0 8px"><h2 style="margin:0">${esc(s.n)}</h2><div class="chips"><button class="btn" data-s="rens">✎ الاسم</button><button class="btn d" data-s="dels">🗑️ حذف</button></div></div>
- <div class="chips" style="margin-bottom:8px">${chip(s.k=='code'?'code':'study',s.k=='code'?'برمجة':'مذاكرة')}${d!=null?chip(d<=7?'high':'low','⏳ '+dlc(d)):''}<label class="sm mut">الامتحان: <input type="date" data-sf="ex" value="${esc(s.ex)}" aria-label="تاريخ الامتحان"></label></div>
- <div class="sm mut">أنجزت ${dn} من ${s.top.length} • مراجعات: ${rv} • النهارده ${fm(s.min[today()]||0)} • الإجمالي ${fm(tot(s))}</div><div class="bar"><u style="width:${prog(s)}%;--c:var(--lesson)"></u></div>
- <div class="chips" style="margin-top:12px"><span class="sm mut">سجّل وقت:</span><button class="chip" data-s="min" data-v="25">+25د</button><button class="chip" data-s="min" data-v="50">+50د</button><button class="chip" data-s="min" data-v="-25">−25د</button></div></div>
- <div class="f" style="grid-template-columns:1fr auto"><textarea id="stp" rows="2" placeholder="الدروس/الأبواب — كل سطر عنصر (ممكن تلصق قايمة كاملة)" aria-label="الدروس"></textarea><button class="btn p" data-s="addt">＋ ضيف</button></div>
- ${s.top.map(t=>`<div class="tp${t.d?' done':''}"><input type="checkbox" data-s="tog" data-id="${t.id}"${t.d?' checked':''} aria-label="تم"><span>${esc(t.t)}</span><button class="chip${t.r?' on':''}" data-s="rev" data-id="${t.id}" title="عدد مرات المراجعة">🔁 ${t.r}</button><button class="x" data-s="delt" data-id="${t.id}" aria-label="حذف">✕</button></div>`).join('')||'<div class="lock">ضيف أول درس من فوق.</div>'}
- <p class="sm mut">✓ لما تخلّص الدرس • 🔁 اضغط عليه كل مرة تراجعه (لحد 3) • جلسات Pomodoro (25د+) بتتسجّل تلقائي على المادة المفتوحة.</p>`;return h}
+ <div class="chips" style="margin-bottom:8px">${chip(s.k=='code'?'code':'study',s.k=='code'?'برمجة':'مذاكرة')}${d!=null?chip(d<=7?'high':'low','⏳ '+dlc(d)):''}<label class="sm mut">الامتحان: <input type="date" data-sf="ex" value="${esc(s.ex||'')}" aria-label="تاريخ الامتحان"></label></div>
+ <div class="sm mut">أنجزت ${dn} من ${s.top.length} موضوع • المتبقي ${s.top.length-dn}</div><div class="bar"><u style="width:${prog(s)}%;--c:var(--lesson)"></u></div></div>
+ <div class="f" style="grid-template-columns:1fr auto"><textarea id="stp" rows="2" placeholder="اكتب الدروس أو الأبواب — كل سطر موضوع مستقل" aria-label="الدروس والموضوعات"></textarea><button class="btn p" data-s="addt">＋ ضيف</button></div>
+ ${s.top.map(t=>`<div class="tp${t.d?' done':''}"><input type="checkbox" data-s="tog" data-id="${t.id}"${t.d?' checked':''} aria-label="تم"><span>${esc(t.t)}</span><label class="sm mut">موعدها <input type="date" data-task-date="${t.id}" value="${esc(t.due||'')}" aria-label="موعد مذاكرة ${esc(t.t)}"></label><button class="x" data-s="delt" data-id="${t.id}" aria-label="حذف">✕</button></div>`).join('')||'<div class="lock">ضيف أول درس أو موضوع من فوق، وحدد له يوم المذاكرة.</div>'}
+ <p class="sm mut">✓ علّم على الموضوع بعد ما تخلصه، وحدد موعدًا لكل موضوع لتنظيم المراجعة قبل الامتحان.</p>`;
+ return h}
 function subAct(D){const a=D.s,s=curS(),id=D.id,T=()=>s.top.find(x=>x.id==id);
  if(a=='sel')SSel=id;
  else if(a=='adds'){const n=$('#sn').value.trim();if(!n){$('#sn').focus();return false}const x={id:uid(),n,k:$('#sk').value,ex:$('#sd').value,top:[],min:{}};S.sub.push(x);SSel=x.id;toast('اتضافت ✅')}
  else if(a=='dels'){const i=S.sub.indexOf(s),it=S.sub.splice(i,1)[0];SSel=null;toast('اتمسحت',()=>S.sub.splice(i,0,it))}
  else if(a=='rens'){const v=prompt('الاسم',s.n);if(!v||!v.trim())return false;s.n=v.trim()}
- else if(a=='addt'){const l=$('#stp').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length){$('#stp').focus();return false}l.forEach(t=>s.top.push({id:uid(),t,d:false,r:0}))}
+ else if(a=='addt'){const l=$('#stp').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!l.length){$('#stp').focus();return false}l.forEach(t=>s.top.push({id:uid(),t,d:false,due:'',r:0}))}
  else if(a=='tog'){const x=T();x.d=!x.d}
- else if(a=='rev'){const x=T();x.r=(x.r+1)%4}
  else if(a=='delt'){const i=s.top.findIndex(x=>x.id==id),it=s.top.splice(i,1)[0];toast('اتمسح',()=>s.top.splice(i,0,it))}
- else if(a=='min')s.min[today()]=Math.max(0,(s.min[today()]||0)+ +D.v)}
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.sf){curS()[t.dataset.sf]=t.value;save();render()}});
+}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.sf){curS()[t.dataset.sf]=t.value;save();render()}else if(t.dataset.taskDate){const x=curS()?.top.find(z=>z.id==t.dataset.taskDate);if(x){x.due=t.value;save();render()}}});
 
 /* ===== الجيم ===== */
 let gEdit=false;
@@ -344,7 +342,7 @@ document.addEventListener('input',e=>{if(e.target.id=='nq'){NQ=e.target.value;$(
 setInterval(clock,1000);
 let lastMin=now().min;
 setInterval(()=>{const n=now();if(S.notif&&n.min>=lastMin)sorted(n.day).forEach(r=>{if(mm(r.a)>lastMin&&mm(r.a)<=n.min&&r.t!='transport')ping(TY[r.t][1]+' '+r.n,'بدأ الآن'+(r.d?' • '+r.d:''))});lastMin=n.min;const a=document.activeElement;if(!editing&&!(a&&a.matches('input,select,textarea'))&&(page=='dash'||page=='routine'))render()},60000);
-setInterval(()=>{if(!POM.run)return;POM.left--;document.title=pf()+' • حياتي';if(POM.left<=0){POM.run=false;if(POM.mode>=25){S.pom[today()]=(S.pom[today()]||0)+1;const q=S.sub.find(x=>x.id==SSel);if(q)q.min[today()]=(q.min[today()]||0)+POM.mode;save()}toast(POM.mode>=25?'🎉 خلصت جلسة تركيز — خد استراحة':'☕ الاستراحة خلصت');ping('حياتي','انتهى الوقت');POM.left=POM.mode*60;document.title='حياتي';render()}else{const e=$('#pomt');if(e)e.textContent=pf()}},1000);
+setInterval(()=>{if(!POM.run)return;POM.left--;document.title=pf()+' • حياتي';if(POM.left<=0){POM.run=false;if(POM.mode>=25){S.pom[today()]=(S.pom[today()]||0)+1;save()}toast(POM.mode>=25?'🎉 خلصت جلسة تركيز — خد استراحة':'☕ الاستراحة خلصت');ping('حياتي','انتهى الوقت');POM.left=POM.mode*60;document.title='حياتي';render()}else{const e=$('#pomt');if(e)e.textContent=pf()}},1000);
 async function toggleNotif(){if(S.notif){S.notif=false;save();return toast('اتقفلت التنبيهات')}if(!window.Notification)return toast('المتصفح مش بيدعم التنبيهات');S.notif=(await Notification.requestPermission())=='granted';save();toast(S.notif?'🔔 التنبيهات شغالة (والموقع مفتوح)':'التنبيهات مش مسموحة من المتصفح')}
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,textarea,select'))return;const i='123456'.indexOf(e.key);if(i>=0)location.hash=PAGES[i][0];else if(e.key=='n'||e.key=='N'){e.preventDefault();location.hash='tasks';setTimeout(()=>$('#tt')?.focus(),60)}else if(e.key=='t'||e.key=='T')document.querySelector('[data-act=theme]').click()});
 let DP=null;

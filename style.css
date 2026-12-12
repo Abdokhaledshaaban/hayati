@@ -165,3 +165,12 @@ main{padding:16px 14px 110px}.top{backdrop-filter:none;background:var(--bg);padd
 .wk i{display:block;width:100%;min-height:3px;border-radius:6px;background:var(--study)}
 .wk small{font-size:.68rem;color:var(--mut)}
 button,input,select,textarea{font-family:inherit}
+
+/* تحسين عرض موعد كل موضوع داخل قسم المذاكرة فقط */
+.tp label{white-space:nowrap}
+.tp label input[type=date]{width:138px;max-width:100%;border:1px solid var(--line);border-radius:9px;padding:3px 6px;background:var(--surf);color:inherit}
+@media(max-width:560px){
+ .tp{grid-template-columns:22px minmax(0,1fr) auto auto;gap:6px;padding:9px}
+ .tp label{font-size:.72rem}
+ .tp label input[type=date]{width:118px;font-size:.75rem}
+}
